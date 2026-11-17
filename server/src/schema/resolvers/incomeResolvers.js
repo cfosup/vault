@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql';
-import { Income, RecurringSchedule } from '../../models/index.js';
+import { Income, Expense, RecurringSchedule } from '../../models/index.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { logActivity } from '../../services/activityService.js';
 import { applyDateBounds, sumAmount } from '../../utils/dateRange.js';
@@ -83,6 +83,87 @@ export const incomeResolvers = {
         page: safePage,
         totalPages: Math.ceil(totalCount / safeLimit) || 1,
       };
+    },
+
+    linkedIncomes: async (_, { filter = {} }, context) => {
+      const access = await assertRead(context, 'income');
+      const query = {
+        orgId: context.orgId,
+        isDeleted: { $ne: true },
+      };
+      if (filter.companyId) query.companyId = filter.companyId;
+      applyCompanyScope(query, access, filter.companyId);
+      applyDateBounds(query, filter.startDate, filter.endDate);
+      if (filter.search) {
+        const searchRegex = { $regex: filter.search, $options: 'i' };
+        query.$or = [{ source: searchRegex }, { notes: searchRegex }];
+      }
+
+      const incomes = await Income.find(query).sort({ date: -1, createdAt: -1 }).limit(500);
+      if (!incomes.length) return [];
+
+      const ids = incomes.map((row) => row._id);
+      const expenses = await Expense.find({
+        orgId: context.orgId,
+        isDeleted: { $ne: true },
+        $or: [
+          { incomeId: { $in: ids } },
+          { incomeIds: { $in: ids } },
+          { 'incomeAllocations.incomeId': { $in: ids } },
+        ],
+      }).sort({ date: -1, createdAt: -1 });
+
+      const byIncome = new Map();
+      for (const expense of expenses) {
+        const linkedIds = new Set();
+        if (expense.incomeId) linkedIds.add(String(expense.incomeId));
+        for (const id of expense.incomeIds || []) linkedIds.add(String(id));
+        for (const allocation of expense.incomeAllocations || []) {
+          if (allocation.incomeId) linkedIds.add(String(allocation.incomeId));
+        }
+        for (const id of linkedIds) {
+          if (!byIncome.has(id)) byIncome.set(id, []);
+          byIncome.get(id).push(expense);
+        }
+      }
+
+      return incomes
+        .filter((row) => byIncome.has(String(row._id)))
+        .map((row) => {
+          const key = String(row._id);
+          const expenseRows = (byIncome.get(key) || []).map((expense) => {
+            let used = Number(expense.amount) || 0;
+            if (Array.isArray(expense.incomeAllocations) && expense.incomeAllocations.length > 0) {
+              const allocation = expense.incomeAllocations.find(
+                (item) => item.incomeId && String(item.incomeId) === key
+              );
+              if (allocation && typeof allocation.amount === 'number') used = allocation.amount;
+            }
+            return {
+              id: String(expense._id),
+              date: expense.date ? new Date(expense.date).toISOString() : new Date().toISOString(),
+              categoryName: expense.categoryName || '',
+              subcategory: expense.subcategory || '',
+              vendor: expense.vendor || '',
+              notes: expense.notes || '',
+              paymentMethodName: expense.paymentMethodName || '',
+              amount: used,
+              expenseAmount: Number(expense.amount) || 0,
+            };
+          });
+          const usedAmount = expenseRows.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+          return {
+            id: key,
+            companyId: String(row.companyId),
+            date: row.date ? new Date(row.date).toISOString() : new Date().toISOString(),
+            source: row.source,
+            notes: row.notes || '',
+            amount: row.amount,
+            usedAmount,
+            remainingAmount: Math.max(row.amount - usedAmount, 0),
+            expenses: expenseRows,
+          };
+        });
     },
 
     income: async (_, { id }, context) => {

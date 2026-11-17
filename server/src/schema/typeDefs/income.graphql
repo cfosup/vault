@@ -36,9 +36,34 @@ input IncomeFilter {
   includeDeleted: Boolean
 }
 
+type LinkedIncomeExpense {
+  id: ID!
+  date: String!
+  categoryName: String!
+  subcategory: String
+  vendor: String
+  notes: String
+  paymentMethodName: String
+  amount: Float!
+  expenseAmount: Float!
+}
+
+type LinkedIncome {
+  id: ID!
+  companyId: ID!
+  date: String!
+  source: String!
+  notes: String
+  amount: Float!
+  usedAmount: Float!
+  remainingAmount: Float!
+  expenses: [LinkedIncomeExpense!]!
+}
+
 extend type Query {
   incomes(filter: IncomeFilter, page: Int, limit: Int): IncomePage!
   income(id: ID!): Income!
+  linkedIncomes(filter: IncomeFilter): [LinkedIncome!]!
 }
 
 extend type Mutation {

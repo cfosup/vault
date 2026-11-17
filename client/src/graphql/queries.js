@@ -487,6 +487,32 @@ export const GET_ALL_COMPANIES_INCOME_USAGE = gql`
   }
 `;
 
+export const GET_LINKED_INCOMES = gql`
+  query GetLinkedIncomes($filter: IncomeFilter) {
+    linkedIncomes(filter: $filter) {
+      id
+      companyId
+      date
+      source
+      notes
+      amount
+      usedAmount
+      remainingAmount
+      expenses {
+        id
+        date
+        categoryName
+        subcategory
+        vendor
+        notes
+        paymentMethodName
+        amount
+        expenseAmount
+      }
+    }
+  }
+`;
+
 export const GET_EXPENSES_BY_INCOME = gql`
   query GetExpensesByIncome($incomeId: ID!) {
     expensesByIncome(incomeId: $incomeId) {

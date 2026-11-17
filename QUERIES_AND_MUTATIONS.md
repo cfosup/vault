@@ -4,7 +4,7 @@ The API is GraphQL at `POST /graphql`. The shape is `server/src/schema/typeDefs/
 
 Send `Authorization: Bearer <token>` for a signed-in call. The super-admin screen uses the token from `adminLogin`, stored as `vault_admin_token`. Customer tokens are stored as `vault_token`.
 
-This file lists every operation in the schema. There are **39 queries** and **42 mutations**, then the REST routes.
+This file lists every operation in the schema. There are **40 queries** and **42 mutations**, then the REST routes.
 
 ## Queries
 
@@ -69,6 +69,7 @@ This file lists every operation in the schema. There are **39 queries** and **42
 |---|---|---|---|
 | 13 | `incomes(filter: IncomeFilter, page: Int, limit: Int)` | `IncomePage` (`incomes`, `totalCount`, `totalAmount`, `page`, `totalPages`) | Can read income |
 | 14 | `income(id: ID!)` | `Income` | Can read income |
+| 40 | `linkedIncomes(filter: IncomeFilter)` | `[LinkedIncome]` (`amount`, `usedAmount`, `remainingAmount`, `expenses` with the amount used on that income and the full expense amount) | Can read income. Only incomes that have at least one expense linked |
 
 `IncomeFilter`: `companyId`, `startDate`, `endDate`, `search`, `includeDeleted`.
 
@@ -263,4 +264,4 @@ These are not GraphQL. They live in `server/src/index.js`.
 
 ## Count check
 
-If a new operation is added, update this file in the same change. The schema should stay at the names above until that happens: 39 queries, 42 mutations, 6 REST routes.
+If a new operation is added, update this file in the same change. The schema should stay at the names above until that happens: 40 queries, 42 mutations, 6 REST routes.

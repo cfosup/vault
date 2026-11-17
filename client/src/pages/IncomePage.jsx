@@ -14,10 +14,11 @@ import {
   TableProperties,
   Building,
   DollarSign,
+  Link2,
   ArrowRight,
   AlertCircle,
 } from 'lucide-react';
-import { GET_INCOMES, GET_INCOME, GET_EXPENSES_BY_INCOME, GET_COMPANIES } from '../graphql/queries';
+import { GET_INCOMES, GET_INCOME, GET_EXPENSES_BY_INCOME, GET_LINKED_INCOMES, GET_COMPANIES } from '../graphql/queries';
 import { CREATE_INCOMES, UPDATE_INCOME, DELETE_INCOME, RESTORE_INCOME } from '../graphql/mutations';
 import { canWriteModule, canDeleteKind } from '../utils/access';
 import { useAuthStore } from '../store/authStore';
@@ -54,6 +55,8 @@ export const IncomePage = () => {
   const [editingIncomeId, setEditingIncomeId] = useState(null);
   const [expandedIncomeId, setExpandedIncomeId] = useState(null);
   const [linkedExpenses, setLinkedExpenses] = useState([]);
+  const [showLinked, setShowLinked] = useState(false);
+  const [selectedLinkedId, setSelectedLinkedId] = useState(null);
 
   // Batch rows state
   const [rows, setRows] = useState([
@@ -90,6 +93,22 @@ export const IncomePage = () => {
     fetchPolicy: 'cache-and-network',
     nextFetchPolicy: 'cache-first',
   });
+
+  const { data: linkedData, loading: linkedLoading } = useQuery(GET_LINKED_INCOMES, {
+    skip: !showLinked,
+    variables: {
+      filter: {
+        companyId: activeCompanyId || null,
+        search: search || null,
+        startDate: startDate || null,
+        endDate: endDate || null,
+      },
+    },
+    fetchPolicy: 'cache-and-network',
+    nextFetchPolicy: 'cache-first',
+  });
+  const linkedIncomes = linkedData?.linkedIncomes || [];
+  const selectedLinked = linkedIncomes.find((row) => row.id === selectedLinkedId) || null;
 
   const [createIncomes, { loading: saving }] = useMutation(CREATE_INCOMES);
   const [updateIncome] = useMutation(UPDATE_INCOME);
@@ -273,6 +292,16 @@ export const IncomePage = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <button
+            className={showLinked ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            onClick={() => {
+              setShowLinked((open) => !open);
+              setSelectedLinkedId(null);
+              setExpandedIncomeId(null);
+            }}
+          >
+            <Link2 size={14} /> {showLinked ? 'All income' : 'Linked incomes'}
+          </button>
           <button className="btn btn-secondary btn-sm" onClick={() => { setShowDeleted((v) => !v); setPage(1); }}>
             {showDeleted ? 'Show active' : 'Show deleted'}
           </button>
@@ -663,10 +692,131 @@ export const IncomePage = () => {
         </div>
 
         <span style={{ fontSize: '0.825rem', color: 'var(--text-muted)' }}>
-          Showing <strong>{incomes.length}</strong> of <strong>{totalCount}</strong> receipts
+          {showLinked ? (
+            <>Showing <strong>{linkedIncomes.length}</strong> linked receipts</>
+          ) : (
+            <>Showing <strong>{incomes.length}</strong> of <strong>{totalCount}</strong> receipts</>
+          )}
         </span>
       </div>
 
+      {showLinked ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {selectedLinked && (
+            <div className="card" style={{ padding: '1.15rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.04em' }}>THIS INCOME</div>
+                  <h2 style={{ fontSize: '1.2rem', marginTop: '0.2rem' }}>{selectedLinked.source}</h2>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                    {companies.find((c) => c.id === selectedLinked.companyId)?.name || '—'}
+                    {' · '}
+                    {formatDisplayDate(selectedLinked.date)}
+                    {selectedLinked.notes ? ` · ${selectedLinked.notes}` : ''}
+                  </div>
+                </div>
+                <button className="btn btn-secondary btn-sm" onClick={() => setSelectedLinkedId(null)}>Close</button>
+              </div>
+              <div className="grid-3">
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700 }}>RECEIVED</div>
+                  <div className="mono" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--success)' }}>+₹{Number(selectedLinked.amount).toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700 }}>USED</div>
+                  <div className="mono" style={{ fontSize: '1.25rem', fontWeight: 800 }}>₹{Number(selectedLinked.usedAmount).toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                    {selectedLinked.usedAmount > selectedLinked.amount ? 'OVER' : 'LEFT'}
+                  </div>
+                  <div className="mono" style={{ fontSize: '1.25rem', fontWeight: 800, color: selectedLinked.usedAmount > selectedLinked.amount ? 'var(--danger)' : 'var(--text-main)' }}>
+                    ₹{Number(selectedLinked.usedAmount > selectedLinked.amount ? selectedLinked.usedAmount - selectedLinked.amount : selectedLinked.remainingAmount).toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+              <div className="table-container">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Vendor</th>
+                      <th>Category</th>
+                      <th>Subcategory</th>
+                      <th>Paid from</th>
+                      <th>Notes</th>
+                      <th style={{ textAlign: 'right' }}>Used from this income</th>
+                      <th style={{ textAlign: 'right' }}>Expense total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedLinked.expenses.map((expense) => (
+                      <tr key={expense.id}>
+                        <td className="mono" style={{ color: 'var(--text-muted)' }}>{formatDisplayDate(expense.date)}</td>
+                        <td style={{ fontWeight: 600 }}>{expense.vendor || '—'}</td>
+                        <td>{expense.categoryName || '—'}</td>
+                        <td>{expense.subcategory || '—'}</td>
+                        <td>{expense.paymentMethodName || '—'}</td>
+                        <td style={{ color: 'var(--text-muted)' }}>{expense.notes || '—'}</td>
+                        <td style={{ textAlign: 'right' }} className="mono">₹{Number(expense.amount).toLocaleString('en-IN')}</td>
+                        <td style={{ textAlign: 'right' }} className="mono">₹{Number(expense.expenseAmount).toLocaleString('en-IN')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <div className="table-container">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Company</th>
+                  <th>Source</th>
+                  <th style={{ textAlign: 'right' }}>Received</th>
+                  <th style={{ textAlign: 'right' }}>Used</th>
+                  <th style={{ textAlign: 'right' }}>Left</th>
+                  <th style={{ textAlign: 'right' }}>Expenses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {linkedLoading && linkedIncomes.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-muted)' }}>Loading linked incomes</td>
+                  </tr>
+                ) : linkedIncomes.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)' }}>
+                      No income in this period has an expense linked to it.
+                    </td>
+                  </tr>
+                ) : linkedIncomes.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={() => setSelectedLinkedId(row.id)}
+                    style={{ cursor: 'pointer', background: selectedLinkedId === row.id ? 'var(--bg-surface-hover)' : undefined }}
+                  >
+                    <td className="mono" style={{ color: 'var(--text-muted)' }}>{formatDisplayDate(row.date)}</td>
+                    <td>{companies.find((c) => c.id === row.companyId)?.name || '—'}</td>
+                    <td style={{ fontWeight: 600 }}>{row.source}</td>
+                    <td style={{ textAlign: 'right' }} className="mono">₹{Number(row.amount).toLocaleString('en-IN')}</td>
+                    <td style={{ textAlign: 'right' }} className="mono">₹{Number(row.usedAmount).toLocaleString('en-IN')}</td>
+                    <td style={{ textAlign: 'right' }} className="mono">
+                      {row.usedAmount > row.amount
+                        ? `Over ₹${Number(row.usedAmount - row.amount).toLocaleString('en-IN')}`
+                        : `₹${Number(row.remainingAmount).toLocaleString('en-IN')}`}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>{row.expenses.length}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Revenue Table */}
       <div className="table-container">
         <table className="table">
@@ -821,6 +971,8 @@ export const IncomePage = () => {
             Next
           </button>
         </div>
+      )}
+      </>
       )}
 
       {/* Delete Confirmation Modal */}
