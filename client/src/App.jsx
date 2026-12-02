@@ -11,6 +11,7 @@ import { BudgetsPage } from './pages/BudgetsPage';
 import { CompaniesPage } from './pages/CompaniesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { InvoiceGeneratorPage } from './pages/InvoiceGeneratorPage';
 
 const ProtectedRoute = ({ children }) => {
   const token = useAuthStore((state) => state.token);
@@ -83,6 +84,10 @@ export function App() {
       <Route
         path="/admin"
         element={<AdminDashboardPage />}
+      />
+      <Route
+        path="/invoice"
+        element={<InvoiceGeneratorPage />}
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
