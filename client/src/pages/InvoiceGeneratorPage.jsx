@@ -21,7 +21,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 
-const STORAGE_KEY = 'standalone_invoice_generator_v1';
+const STORAGE_KEY = 'standalone_invoice_generator_v2';
 
 const DEFAULT_INVOICE = {
   accentColor: '#65a30d',
@@ -29,22 +29,22 @@ const DEFAULT_INVOICE = {
   borderStyle: 'corner-brackets', // 'corner-brackets' | 'double-classic' | 'left-ribbon' | 'tech-frame'
   showLogo: true,
   customLogoUrl: '',
-  brandName: 'Sustainable\nUpgrade\nProgram',
-  headerEmail: 'yash@sup-capital.com',
-  headerPhone: '919394133133',
-  headerWebsite: '',
+  brandName: 'Acme Studio\nEnterprise\nSolutions',
+  headerEmail: 'billing@acmestudio.test',
+  headerPhone: '+91 9876543210',
+  headerWebsite: 'https://acmestudio.test',
   documentTitle: 'INVOICE',
   orderNumberLabel: 'ORDER NUMBER:',
-  orderNumber: '#SUP20261201',
+  orderNumber: '#INV-2026-001',
   paymentStatus: 'NONE', // 'NONE' | 'PAID' | 'PARTIAL' | 'DUE'
 
   invoiceToLabel: 'INVOICE TO:',
-  clientName: 'HARSHA',
-  clientPhone: '+91 7702780279',
-  clientEmail: '',
-  clientAddress: '3rd floor, Phoenix Towers,\nGenpact Rd, Uppal,\nHyderabad,500039',
+  clientName: 'ALEX MERCER',
+  clientPhone: '+91 9123456789',
+  clientEmail: 'alex@clientdemo.test',
+  clientAddress: '101 Innovation Park,\nTech Corridor, Sector 5,\nBengaluru, 560001',
   invoiceDateLabel: 'INVOICE DATE:',
-  invoiceDate: '01/12/2025',
+  invoiceDate: '02/12/2026',
   dueDateLabel: 'DUE DATE:',
   dueDate: '',
 
@@ -55,13 +55,13 @@ const DEFAULT_INVOICE = {
   items: [
     {
       id: 'item-1',
-      description: 'Total CRM Project Value',
+      description: 'Total Project Retainer Value',
       amount: '20000',
       includeInSubtotal: false,
     },
     {
       id: 'item-2',
-      description: 'First Installment / Part\nPayment (50%)',
+      description: 'First Milestone / Part\nPayment (50%)',
       amount: '10000',
       includeInSubtotal: true,
     },
@@ -85,25 +85,25 @@ const DEFAULT_INVOICE = {
 
   bankDetailsTitle: 'Bank Details:',
   bankDetailsLines: [
-    'Name: SUP ECO APP PVT LTD',
-    'Account number: 99999394133133',
-    'IFSC : HDFC0009660',
-    'Branch : Tadepalli',
+    'Name: ACME STUDIO SOLUTIONS PVT LTD',
+    'Account number: 00001234567890',
+    'IFSC : TEST0001234',
+    'Branch : Tech Park Branch',
   ],
 
   companyDetailsTitle: 'Company Details :',
   companyDetailsLines: [
-    'Name : SUP ECO APP PVT LTD',
-    'GST : 36ABJCS5633A1ZH',
-    'PAN: ABJCS5633A',
+    'Name : ACME STUDIO SOLUTIONS PVT LTD',
+    'GST : 29ABCDE1234F1Z5',
+    'PAN: ABCDE1234F',
     '',
-    'Block No.43, Flat G14 Malaysian',
-    'Township, Hyderabad,',
-    'Telangana- 500072',
+    'Suite 400, Sample Business Plaza,',
+    'MG Road, Bengaluru,',
+    'Karnataka - 560001',
   ],
 };
 
-const DefaultSupLogo = () => (
+const DefaultBrandLogo = () => (
   <svg
     width="68"
     height="68"
@@ -126,20 +126,20 @@ const DefaultSupLogo = () => (
       stroke="#111111"
       strokeWidth="2.5"
     />
-    {/* SUP Text */}
+    {/* Brand Text */}
     <text
       x="50"
       y="52"
       textAnchor="middle"
       fill="#111111"
-      fontSize="21"
+      fontSize="18"
       fontWeight="800"
       fontFamily="Inter, Arial, sans-serif"
       letterSpacing="1"
     >
-      SUP
+      ACME
     </text>
-    {/* Small Subtitle Dots/Text */}
+    {/* Small Subtitle Text */}
     <text
       x="50"
       y="64"
@@ -150,7 +150,7 @@ const DefaultSupLogo = () => (
       fontFamily="Inter, Arial, sans-serif"
       letterSpacing="0.8"
     >
-      ECO • APP
+      STUDIO
     </text>
   </svg>
 );
@@ -506,7 +506,7 @@ export const InvoiceGeneratorPage = () => {
     const yyyy = today.getFullYear();
 
     // Auto-increment trailing digits in orderNumber if present
-    const nextOrder = String(invoice.orderNumber || '#SUP20261201').replace(/(\d+)$/, (m) =>
+    const nextOrder = String(invoice.orderNumber || '#INV-2026-001').replace(/(\d+)$/, (m) =>
       String(Number(m) + 1).padStart(m.length, '0')
     );
 
@@ -934,7 +934,7 @@ export const InvoiceGeneratorPage = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        Use Default SUP Logo
+                        Use Default Logo
                       </button>
                     )}
                   </div>
@@ -1008,7 +1008,7 @@ export const InvoiceGeneratorPage = () => {
                     <input
                       type="text"
                       style={inputStyle}
-                      placeholder="https://sup-capital.com"
+                      placeholder="https://acmestudio.test"
                       value={invoice.headerWebsite || ''}
                       onChange={(e) => updateField('headerWebsite', e.target.value)}
                     />
@@ -1407,7 +1407,7 @@ export const InvoiceGeneratorPage = () => {
                   <textarea
                     rows={2}
                     style={inputStyle}
-                    placeholder="e.g. Please mention Order #SUP20261201 in bank transfer remarks."
+                    placeholder="e.g. Please mention Order #INV-2026-001 in bank transfer remarks."
                     value={invoice.notesText || ''}
                     onChange={(e) => updateField('notesText', e.target.value)}
                   />
@@ -1678,7 +1678,7 @@ export const InvoiceGeneratorPage = () => {
                           }}
                         />
                       ) : (
-                        <DefaultSupLogo />
+                        <DefaultBrandLogo />
                       )
                     )}
                     <div
